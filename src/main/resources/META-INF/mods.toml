@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="mcaxtacz"
-version="1.0.1"
+version="1.0.2"
 displayName="mcaxtacz"
 authors="sluggy1001"
 description='''
@@ -35,6 +35,6 @@ side="BOTH"
 [[dependencies.mcaxtacz]]
 modId="mca"
 mandatory=true
-versionRange="[7.6.0,)"
+versionRange="[7.7.5,)"
 ordering="AFTER"
 side="BOTH"

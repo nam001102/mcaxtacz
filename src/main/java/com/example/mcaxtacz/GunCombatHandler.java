@@ -190,9 +190,26 @@ public class GunCombatHandler {
 
     private static void syncMainHandToContainer(Villager villager, ItemStack stack) {
         Container inventory = MCACompatibilityHelper.getMCAInventory(villager);
-        if (inventory != null && inventory.getContainerSize() > 0) {
-            inventory.setItem(0, stack);
-            inventory.setChanged();
+        if (inventory == null || stack.isEmpty()) {
+            return;
+        }
+
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack slot = inventory.getItem(i);
+            if (!slot.isEmpty() && ItemStack.isSameItemSameTags(slot, stack)) {
+                inventory.setItem(i, stack.copy());
+                inventory.setChanged();
+                return;
+            }
+        }
+
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack slot = inventory.getItem(i);
+            if (!slot.isEmpty() && slot.getItem() == stack.getItem()) {
+                inventory.setItem(i, stack.copy());
+                inventory.setChanged();
+                return;
+            }
         }
     }
 

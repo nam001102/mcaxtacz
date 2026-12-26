@@ -70,6 +70,10 @@ public class GunEquipHandler {
                 if (inventory == null) return;
 
                 ItemStack current = villager.getItemBySlot(EquipmentSlot.MAINHAND);
+                if (current.getItem() instanceof IGun && !containsGun(inventory, current)) {
+                    villager.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                    current = ItemStack.EMPTY;
+                }
 
                 // Chỉ quét rương nếu tay chính chưa cầm súng
                 if (!(current.getItem() instanceof IGun)) {
@@ -102,14 +106,7 @@ public class GunEquipHandler {
                     // Kiểm tra xem có súng nào trong rương không, nếu không còn súng mới trả về từ
                     Container inventory = MCACompatibilityHelper.getMCAInventory(villager);
                     if (inventory != null) {
-                        boolean hasGunInInv = false;
-                        for (int i = 0; i < inventory.getContainerSize(); i++) {
-                            if (inventory.getItem(i).getItem() instanceof IGun) {
-                                hasGunInInv = true;
-                                break;
-                            }
-                        }
-                        if (hasGunInInv) {
+                        if (containsGun(inventory, from)) {
                             villager.setItemSlot(EquipmentSlot.MAINHAND, from);
                         }
                     }
@@ -129,7 +126,7 @@ public class GunEquipHandler {
         villager.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
 
         // Đồng bộ an toàn vào MCA Container
-        syncGunToContainer(villager, toEquip);
+        syncGunToContainer(villager, toEquip, gunStack);
 
         // Reset capability TaCZ
         IGunOperator.fromLivingEntity(villager).initialData();
@@ -162,14 +159,42 @@ public class GunEquipHandler {
         inventory.setChanged();
     }
 
-    private static void syncGunToContainer(Villager villager, ItemStack gunStack) {
+    private static boolean containsGun(Container inventory, ItemStack gun) {
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack slot = inventory.getItem(i);
+            if (!slot.isEmpty() && ItemStack.isSameItemSameTags(slot, gun)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void syncGunToContainer(Villager villager, ItemStack gunStack, ItemStack sourceStack) {
         Container inventory = MCACompatibilityHelper.getMCAInventory(villager);
         if (inventory == null) return;
 
-        // Tìm slot trống đầu tiên hoặc slot đã có súng đó để gán vào, không đè slot 0 vô điều kiện
+        // Update the source slot first so equipping an inventory gun cannot create another copy.
         for (int i = 0; i < inventory.getContainerSize(); i++) {
             ItemStack slot = inventory.getItem(i);
-            if (slot.isEmpty() || slot.getItem() == gunStack.getItem()) {
+            if (slot == sourceStack || (!slot.isEmpty() && ItemStack.isSameItemSameTags(slot, sourceStack))) {
+                inventory.setItem(i, gunStack);
+                inventory.setChanged();
+                return;
+            }
+        }
+
+        // If the source stack is outside this inventory, update an existing gun before using an empty slot.
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            ItemStack slot = inventory.getItem(i);
+            if (!slot.isEmpty() && slot.getItem() == gunStack.getItem()) {
+                inventory.setItem(i, gunStack);
+                inventory.setChanged();
+                return;
+            }
+        }
+
+        for (int i = 0; i < inventory.getContainerSize(); i++) {
+            if (inventory.getItem(i).isEmpty()) {
                 inventory.setItem(i, gunStack);
                 inventory.setChanged();
                 return;

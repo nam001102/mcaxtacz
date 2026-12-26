@@ -6,7 +6,6 @@ import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.layers.ItemInHandLayer;
-import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EntityType;
@@ -19,7 +18,6 @@ import net.minecraftforge.fml.common.Mod.EventBusSubscriber;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.lang.reflect.Method;
 import java.util.Set;
 
 @EventBusSubscriber(
@@ -68,29 +66,10 @@ public class GunRenderLayerHandler {
     private static void addItemInHandLayer(LivingEntityRenderer<?, ?> renderer, ItemInHandRenderer itemInHandRenderer) {
         try {
             ItemInHandLayer layer = new ItemInHandLayer((LivingEntityRenderer) renderer, itemInHandRenderer);
-            invokeAddLayer(renderer, layer);
+            renderer.addLayer(layer);
             LOGGER.info("Đã thêm thành công ItemInHandLayer vào MCA Renderer: {}", renderer.getClass().getSimpleName());
         } catch (Exception e) {
             LOGGER.error("Không thể thêm ItemInHandLayer vào MCA Renderer", e);
-        }
-    }
-
-    private static void invokeAddLayer(LivingEntityRenderer<?, ?> renderer, RenderLayer layer) throws Exception {
-        Exception lastError = null;
-
-        for (String candidate : new String[]{"addLayer", "m_115326_"}) {
-            try {
-                Method addLayer = LivingEntityRenderer.class.getDeclaredMethod(candidate, RenderLayer.class);
-                addLayer.setAccessible(true);
-                addLayer.invoke(renderer, layer);
-                return;
-            } catch (NoSuchMethodException e) {
-                lastError = e;
-            }
-        }
-
-        if (lastError != null) {
-            throw lastError;
         }
     }
 }
